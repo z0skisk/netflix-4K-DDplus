@@ -113,6 +113,14 @@
 		<div>
 			<input type="checkbox" id="setMaxBitrate" name="setMaxBitrate">
 			<label for="setMaxBitrate">Automatically select best bitrate available</label>
+			<div id="maxBitrateConfig" style="margin-left: 20px; margin-top: 4px;">
+				<input type="radio" id="maxBitrateNow" name="maxBitrateMode" value="now">
+				<label for="maxBitrateNow">Now (from start)</label>
+				<input type="radio" id="maxBitrateDelay" name="maxBitrateMode" value="delay" style="margin-left: 10px;">
+				<label for="maxBitrateDelay">Delay</label>
+				<input type="number" id="maxBitrateDelaySec" min="0" max="60" step="1" value="2" style="width: 44px; margin-left: 4px;">
+				<label for="maxBitrateDelaySec">s</label>
+			</div>
 		</div>
 		<br>
 		<div id="status"></div>

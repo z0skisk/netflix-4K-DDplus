@@ -39,6 +39,14 @@ function toggleUsePrk(isEnabled) {
     if (!isEnabled) prkCheckbox.checked = false;
 }
 
+function updateMaxBitrateControls() {
+    const enabled = getCheckboxState('setMaxBitrate');
+    const isDelay = document.getElementById('maxBitrateDelay').checked;
+    document.getElementById('maxBitrateNow').disabled = !enabled;
+    document.getElementById('maxBitrateDelay').disabled = !enabled;
+    document.getElementById('maxBitrateDelaySec').disabled = !(enabled && isDelay);
+}
+
 function save_options() {
     const options = {};
     checkboxIds.forEach((id) => {
@@ -48,6 +56,10 @@ function save_options() {
             console.error(`Error getting state for checkbox with ID: ${id}`, error);
         }
     });
+
+    options.maxBitrateMode = document.getElementById('maxBitrateDelay').checked ? 'delay' : 'now';
+    const rawDelay = parseInt(document.getElementById('maxBitrateDelaySec').value, 10);
+    options.maxBitrateDelaySec = Number.isFinite(rawDelay) ? Math.max(0, Math.min(60, rawDelay)) : 2;
 
     chrome.storage.sync.set(options, () => {
         const shouldReload = confirm("Options saved. \r\nRefresh the player page now?");
@@ -61,15 +73,28 @@ function save_options() {
 }
 
 function restore_options() {
-    chrome.storage.sync.get(Object.fromEntries(checkboxIds.map(id => [id, false])), items => {
+    const defaults = Object.fromEntries(checkboxIds.map(id => [id, false]));
+    defaults.maxBitrateMode = 'now';
+    defaults.maxBitrateDelaySec = 2;
+
+    chrome.storage.sync.get(defaults, items => {
         checkboxIds.forEach(id => {
             const checkbox = getCheckbox(id);
             checkbox.checked = items[id];
 
             checkbox.addEventListener('change', () => {
                 updateRelatedCheckboxes(id);
+                if (id === 'setMaxBitrate') updateMaxBitrateControls();
             });
         });
+
+        const mode = items.maxBitrateMode === 'delay' ? 'delay' : 'now';
+        document.getElementById('maxBitrateNow').checked = (mode === 'now');
+        document.getElementById('maxBitrateDelay').checked = (mode === 'delay');
+        document.getElementById('maxBitrateDelaySec').value = items.maxBitrateDelaySec ?? 2;
+        document.getElementById('maxBitrateNow').addEventListener('change', updateMaxBitrateControls);
+        document.getElementById('maxBitrateDelay').addEventListener('change', updateMaxBitrateControls);
+        updateMaxBitrateControls();
 
         toggleUsePrk(items['useAVC']);
 

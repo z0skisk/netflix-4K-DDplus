@@ -114752,7 +114752,8 @@ Actual: ` + e.attribValue);
                                 let r = this._onkeydown.bind(this);
                                 fU.addListener(2, r),
                                 e.addEventListener(K.manifestPresenting, () => {
-                                    this._overrideBitrateFilter = {}
+                                    this._overrideBitrateFilter = {},
+                                    e._manualBitrateReset = !1
                                 }),
                                 e.addEventListener(K.closing, () => {
                                     fU.removeListener(2, r)
@@ -114818,9 +114819,10 @@ Actual: ` + e.attribValue);
                                     let n = e[t];
                                     n.selected && (this._overrideBitrateFilter[n.value] = 1)
                                 }
+                                this.playback._manualBitrateReset = !1,
                                 this.createFilteredVideoStreamListOverride = this._createFilteredVideoStreamListOverride.bind(this),
                                 this.updateASE();
-                                //this.playback.restartStreaming();
+                                this.playback.restartStreaming();
                                 let n = this.playback.currentSegment.cdnList;
                                 if (n) {
                                     let e = this._cdnSelectElement.value,
@@ -114834,9 +114836,10 @@ Actual: ` + e.attribValue);
                                 this.hide()
                             }
                             _reset() {
+                                this.playback._manualBitrateReset = !0,
                                 this.createFilteredVideoStreamListOverride = void 0,
                                 this.playback.setVideoBitrateRangesForViewable(this.playback.currentSegment.movieId),
-                                //this.playback.restartStreaming(),
+                                this.playback.restartStreaming(),
                                 this.hide()
                             }
                             _createFilteredVideoStreamListOverride() {
@@ -118704,19 +118707,26 @@ Actual: ` + e.attribValue);
                             notifyLoaded() {
                                 this.state.value == iL.LOADING && this.state.set(iL.NORMAL)
                             }
+                            _getStreamDisallowFn(t, n) {
+                                if (window.globalOptions?.setMaxBitrate && window.globalOptions?.maxBitrateMode !== `delay` && !this._manualBitrateReset && !this.isBillboard() && !this.isVideoMerch() && !this.isMiniModal() && t && t.length > 0) {
+                                    let r = t.reduce((e, t) => t.bitrate > e ? t.bitrate : e, 0);
+                                    return e => e.bitrate === r ? null : [`manual`]
+                                }
+                                return e => n.mediaStreamFilter.shouldDisallowStream(e)
+                            }
                             createFilteredVideoStreamListInternal(e = this.currentSegment.movieId) {
                                 let t = this.getVideoStreamList({
                                     viewableId: e
                                 }),
                                 n = this.getPlaybackViewablesData(e);
-                                return bWe(t, e => n.mediaStreamFilter.shouldDisallowStream(e))
+                                return bWe(t, this._getStreamDisallowFn(t, n))
                             }
                             createVideoBitrateRanges(e = this.currentSegment.movieId) {
                                 let t = this.getVideoStreamList({
                                     viewableId: e
                                 }),
                                 n = this.getPlaybackViewablesData(e);
-                                return vWe(t, e => n.mediaStreamFilter.shouldDisallowStream(e))
+                                return vWe(t, this._getStreamDisallowFn(t, n))
                             }
                             createPlaybackSegments(e) {
                                 Object.keys(e.segments).filter(t => !this.playbackViewablesDataByMovieId.has(e.segments[t].viewableId)).forEach(t => {

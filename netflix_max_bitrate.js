@@ -51,16 +51,19 @@ let fn = function () {
             return false;
         }
 
-        options.forEach(option => option.removeAttribute('selected'));
-        options[options.length - 1].setAttribute('selected', 'selected');
+        options.forEach(option => {
+            option.selected = false;
+            option.removeAttribute('selected');
+        });
+        const best = options[options.length - 1];
+        best.selected = true;
+        best.setAttribute('selected', 'selected');
 
         console.log("All Done!");
     }
 
     console.log("Video Playing!");
-    setTimeout(() => {
-        BUTTON.click();
-    }, 1000);
+    BUTTON.click();
 
     return true;
 };
@@ -72,6 +75,7 @@ let run = function () {
 const WATCH_REGEXP = /netflix.com\/watch\/.*/;
 
 let oldLocation;
+let delayTimer = null;
 
 if (window.globalOptions === undefined) {
     try {
@@ -80,16 +84,24 @@ if (window.globalOptions === undefined) {
         console.error("Could not load settings:", e);
     }
 }
-if (window.globalOptions.setMaxBitrate) {
-    console.log("netflix_max_bitrate.js enabled");
-    //setInterval(test, 500);
+if (window.globalOptions?.setMaxBitrate && window.globalOptions?.maxBitrateMode === 'delay') {
+    const delayMs = Math.max(0, (Number(window.globalOptions.maxBitrateDelaySec) || 0) * 1000);
+    console.log(`netflix_max_bitrate.js enabled (delay=${delayMs}ms)`);
     setInterval(function () {
-
         let newLocation = window.location.toString();
 
         if (newLocation !== oldLocation) {
             oldLocation = newLocation;
-            WATCH_REGEXP.test(newLocation) && run();
+            if (delayTimer) {
+                clearTimeout(delayTimer);
+                delayTimer = null;
+            }
+            if (WATCH_REGEXP.test(newLocation)) {
+                delayTimer = setTimeout(() => {
+                    delayTimer = null;
+                    run();
+                }, delayMs);
+            }
         }
     }, 500);
 }

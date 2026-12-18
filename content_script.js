@@ -41,6 +41,8 @@ async function loadScripts() {
 
 chromeStorageGet({
     setMaxBitrate: false,
+    maxBitrateMode: 'now',
+    maxBitrateDelaySec: 2,
     AutoSkip: false,
     fkhouse: false,
     useallSub: false,
